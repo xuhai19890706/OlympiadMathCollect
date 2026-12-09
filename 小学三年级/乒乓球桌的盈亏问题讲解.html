@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>盈亏问题讲解 · 乒乓球桌</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1b1f27; --ink2:#4b5563; --muted:#8b95a1;
+  --line:#e6e9ee; --soft:#f0f3f7;
+  --blue:#2f6fed; --blue-d:#1d4fc4; --blue-s:#e8effd;
+  --teal:#0e9a8c; --teal-s:#e1f5f2;
+  --amber:#e08a1e; --amber-s:#fdf2e1;
+  --green:#28a06a; --green-s:#e6f5ee;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding:28px 20px 48px;
+  overflow-wrap:break-word;
+}
+.wrap{max-width:1120px;margin:0 auto}
+.head{margin-bottom:22px}
+.head h1{font-size:24px;font-weight:600;margin:0 0 6px;letter-spacing:.5px}
+.head p{margin:0;font-size:14px;color:var(--muted)}
+.tagrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tagrow span{font-size:12px;padding:4px 10px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--ink2)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:22px;align-items:start}
+@media (max-width:940px){.layout{grid-template-columns:1fr}}
+
+.scene{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px 16px}
+.scene-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.scene-top b{font-size:13px;font-weight:500;color:var(--ink2)}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+
+.board{display:grid;grid-template-columns:repeat(auto-fill,66px);gap:12px 10px;justify-content:center;min-height:120px}
+.board.hide{display:none}
+
+.unit{position:relative;width:66px;height:50px}
+.tt{position:absolute;left:10px;top:6px;width:46px;height:38px;border-radius:4px;
+    background:var(--blue-s);border:1px solid #c3d5f8;transition:all .35s}
+.unit.single .tt{background:var(--teal-s);border-color:#b3e3dd}
+.seat{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--blue);
+      opacity:0;transform:scale(.3);transition:opacity .26s ease,transform .26s ease,left .35s ease,top .35s ease,background .3s;
+      transition-delay:var(--d,0ms)}
+.unit.single .seat{background:var(--teal)}
+.unit.on .seat{opacity:1;transform:scale(1)}
+.unit.single .s2,.unit.single .s4{opacity:0!important;transform:scale(.3)!important}
+.s1{left:19px;top:11px}
+.s2{left:37px;top:11px}
+.s3{left:19px;top:29px}
+.s4{left:37px;top:29px}
+.unit.single .s1{top:20px}
+.unit.single .s3{left:37px;top:20px}
+.unit.empty .tt{background:transparent;border:1px dashed #c9d0da}
+.unit.empty .seat{opacity:0!important}
+.unit.ghost .tt{background:transparent;border:1px dashed #dfe4ec}
+.unit.ghost .tag{opacity:0!important}
+.tag{position:absolute;left:10px;top:6px;width:46px;height:38px;line-height:38px;text-align:center;
+     font-size:11px;color:var(--muted);opacity:0;transition:opacity .3s}
+.unit.empty .tag{opacity:1}
+
+.mystery{display:none;height:120px;align-items:center;justify-content:center;gap:16px;color:var(--muted)}
+.mystery.show{display:flex}
+.mystery .q{width:66px;height:50px;border:1px dashed #d3dae4;border-radius:8px;display:flex;
+            align-items:center;justify-content:center;font-size:17px;color:#b6c0cd}
+.mystery em{font-style:normal;font-size:12.5px;max-width:300px;line-height:1.7}
+
+.unit.hl .tt{border:1.5px solid var(--amber);background:var(--amber-s);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,138,30,.28)}50%{box-shadow:0 0 0 7px rgba(224,138,30,0)}}
+
+.strip{margin-top:16px;display:flex;gap:14px;flex-wrap:wrap;align-items:stretch}
+.pad{flex:1 1 200px;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:#fbfcfd}
+.pad-t{font-size:11.5px;color:var(--muted);margin-bottom:8px}
+.dots{display:flex;flex-wrap:wrap;gap:5px;min-height:12px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--amber);display:block}
+.waitwrap.hide{display:none}
+
+.pool{display:none;margin-top:16px;border:1px solid #f0dcbc;background:var(--amber-s);border-radius:12px;padding:12px 14px}
+.pool.show{display:block}
+.pool-t{font-size:12px;color:#9a6415;margin-bottom:10px}
+.pairs{display:flex;flex-wrap:wrap;gap:7px}
+.pair{display:flex;gap:3px;padding:4px 5px;border:1px solid transparent;border-radius:6px;transition:all .4s ease}
+.pair i{width:10px;height:10px;border-radius:50%;background:var(--amber);display:block}
+.pairs.grouped .pair{border-color:#dcb178;background:#fff8ec}
+.pool-r{margin-top:10px;font-size:13px;font-weight:500;color:#9a6415;opacity:0;transition:opacity .4s .3s}
+.pool-r.show{opacity:1}
+
+.conv{display:none;margin-top:16px;border:1px solid #f0dcbc;background:var(--amber-s);border-radius:12px;padding:12px 14px}
+.conv.show{display:block}
+.conv-t{font-size:12px;color:#9a6415;margin-bottom:10px}
+.conv-t b{color:#9a6415;font-weight:600}
+.convrow{display:flex;gap:10px;flex-wrap:wrap}
+.convrow .mini{width:64px;border-radius:8px;background:#fff;border:1px solid #eed7b2;padding:6px 0 7px;text-align:center}
+.convrow .mini .m4{display:flex;justify-content:center;gap:4px;margin-bottom:4px}
+.convrow .mini .m4 i{width:8px;height:8px;border-radius:50%;background:var(--amber);display:block}
+.convrow .mini .lbl{font-size:10.5px;color:var(--muted)}
+.conv-r{margin-top:10px;font-size:13px;font-weight:500;color:#9a6415;opacity:0;transition:opacity .4s .3s}
+.conv-r.show{opacity:1}
+
+.caption{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2);min-height:20px}
+.caption b{color:var(--ink);font-weight:600}
+
+.res{margin-top:14px;display:none;gap:10px}
+.res.show{display:flex}
+.res div{flex:1;background:var(--green-s);border:1px solid #c3e8d5;border-radius:12px;padding:10px 12px;text-align:center}
+.res span{display:block;font-size:11.5px;color:#3f7d5e;margin-bottom:2px}
+.res strong{font-size:21px;color:var(--green);font-weight:600}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 16px;position:sticky;top:20px}
+@media (max-width:940px){.panel{position:static}}
+.steps{list-style:none;margin:0;padding:6px}
+.steps li{padding:10px 12px;border-radius:11px;cursor:pointer;transition:background .2s,box-shadow .2s;margin-bottom:2px}
+.steps li:hover{background:var(--soft)}
+.steps li.act{background:var(--blue-s);box-shadow:inset 0 0 0 1px #d3e0fb}
+.steps li .st{font-size:13.5px;font-weight:500;color:var(--ink)}
+.steps li .sd{font-size:12.5px;color:var(--ink2);line-height:1.62;margin-top:4px;display:none}
+.steps li.act .sd{display:block}
+.steps li .sd em{font-style:normal;color:var(--amber);font-weight:600}
+.steps li .sd code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px;color:var(--blue-d);font-family:ui-monospace,monospace}
+
+.nav{display:flex;gap:8px;padding:6px 14px 2px}
+.nav button{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:13px;padding:9px 0;border-radius:10px;cursor:pointer;transition:.2s;font-family:inherit}
+.nav button:hover{border-color:#c9d3e2;color:var(--ink)}
+.nav button:disabled{opacity:.4;cursor:not-allowed}
+.dotbar{display:flex;gap:5px;justify-content:center;padding:8px 0 2px}
+.dotbar i{width:6px;height:6px;border-radius:50%;background:#d8dee7;transition:.25s}
+.dotbar i.act{background:var(--blue);width:16px;border-radius:3px}
+
+.tune{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tune summary{font-size:13px;font-weight:500;cursor:pointer;color:var(--ink2);outline:none}
+.tune .fields{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.tune label{font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.tune input{width:56px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-family:inherit;color:var(--ink);text-align:center}
+.tune input:focus{outline:none;border-color:var(--blue)}
+.tune button{padding:7px 16px;border-radius:9px;border:none;background:var(--blue);color:#fff;font-size:13px;cursor:pointer;font-family:inherit}
+.tune button:hover{background:var(--blue-d)}
+.tune .msg{font-size:12px;color:var(--amber);margin-top:8px;min-height:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>乒乓球桌的盈亏问题</h1>
+    <p>两种打法，两次分桌 —— 差出来的，正好能算出桌子和人数</p>
+    <div class="tagrow">
+      <span>奥数 · 盈亏问题</span><span>双打 4 人 / 单打 2 人</span><span>点击右侧步骤或按 ← → 键</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="scene">
+        <div class="scene-top">
+          <b>球桌 <span id="meta">？</span></b>
+          <div class="legend">
+            <span><i style="background:#2f6fed"></i>双打的人</span>
+            <span><i style="background:#0e9a8c"></i>单打的人</span>
+            <span><i style="background:#e08a1e"></i>差额</span>
+          </div>
+        </div>
+        <div class="board" id="board"></div>
+        <div class="mystery" id="mystery">
+          <div class="q">?</div>
+          <em>题目只告诉我们「两次差了多少」，<br>桌数和人数都还不知道 —— 先记下两个方案。</em>
+        </div>
+
+        <div class="strip">
+          <div class="pad waitwrap" id="wait">
+            <div class="pad-t">没台子、还站着的人</div>
+            <div class="dots" id="waitDots"></div>
+          </div>
+        </div>
+
+        <div class="conv" id="conv">
+          <div class="conv-t">双打时空出的 <b id="convE">4</b> 张桌，每桌本可坐 4 人 —— 先换算成人数</div>
+          <div class="convrow" id="convRow"></div>
+          <div class="conv-r" id="convR"></div>
+        </div>
+
+        <div class="pool" id="pool">
+          <div class="pool-t" id="poolT"></div>
+          <div class="pairs" id="pairs"></div>
+          <div class="pool-r" id="poolR"></div>
+        </div>
+
+        <div class="caption" id="caption"></div>
+        <div class="res" id="res">
+          <div><span>球桌</span><strong id="rT">14</strong></div>
+          <div><span>人数</span><strong id="rP">40</strong></div>
+        </div>
+      </div>
+
+      <details class="tune">
+        <summary>换成我原题的数字</summary>
+        <div class="fields">
+          <label>双打时空出 <input id="inE" type="number" value="4" min="1" max="12"> 张桌</label>
+          <label>单打时多出 <input id="inL" type="number" value="12" min="2" max="60" step="2"> 人</label>
+          <button id="btnApply">重新计算</button>
+        </div>
+        <div class="msg" id="msg"></div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <ol class="steps" id="steps"></ol>
+      <div class="nav">
+        <button id="prev">上一步</button>
+        <button id="next">下一步</button>
+      </div>
+      <div class="dotbar" id="dotbar"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var S = {E:4, L:12}, T=14, P=40, D=28, cur=0;
+
+  var board=document.getElementById('board'), wait=document.getElementById('wait'),
+      mystery=document.getElementById('mystery'),
+      waitDots=document.getElementById('waitDots'), pool=document.getElementById('pool'),
+      pairs=document.getElementById('pairs'), poolT=document.getElementById('poolT'),
+      pairR=document.getElementById('poolR'), caption=document.getElementById('caption'),
+      conv=document.getElementById('conv'), convE=document.getElementById('convE'),
+      convRow=document.getElementById('convRow'), convR=document.getElementById('convR'),
+      res=document.getElementById('res'), stepsEl=document.getElementById('steps'),
+      dotbar=document.getElementById('dotbar'), meta=document.getElementById('meta');
+
+  function compute(){
+    D = 4*S.E + S.L;
+    T = D/2;
+    P = 2*T + S.L;
+  }
+  function valid(){
+    if(S.E<1||S.L<1) return '数字要大于 0';
+    if(D%2!==0) return '空桌数×4 + 多出人数 必须是偶数';
+    if(T<=S.E) return '桌数太少，空桌数要小于总桌数';
+    if(T>21) return '桌数太多，换小一点的数字看动画';
+    return '';
+  }
+
+  function buildBoard(){
+    board.innerHTML='';
+    for(var i=0;i<T;i++){
+      var u=document.createElement('div');
+      u.className='unit'; u.dataset.i=i;
+      u.innerHTML='<div class="tt"></div>'+
+        '<span class="seat s1" style="--d:'+(i*30)+'ms"></span>'+
+        '<span class="seat s2" style="--d:'+(i*30+45)+'ms"></span>'+
+        '<span class="seat s3" style="--d:'+(i*30+90)+'ms"></span>'+
+        '<span class="seat s4" style="--d:'+(i*30+135)+'ms"></span>'+
+        '<span class="tag">空</span>';
+      board.appendChild(u);
+    }
+  }
+
+  function buildDots(box,n,cls){
+    box.innerHTML='';
+    for(var i=0;i<n;i++){
+      var d=document.createElement('i');
+      box.appendChild(d);
+    }
+  }
+
+  function buildPool(){
+    pairs.innerHTML='';
+    for(var k=0;k<T;k++){
+      var p=document.createElement('div');
+      p.className='pair';
+      p.innerHTML='<i></i><i></i>';
+      pairs.appendChild(p);
+    }
+    poolT.textContent = D+' 人的差额，每 2 人正好够一张桌';
+    poolR.textContent = D + ' ÷ 2 = ' + T + ' 张桌';
+  }
+
+  function buildConv(){
+    convE.textContent = S.E;
+    convRow.innerHTML='';
+    for(var i=0;i<S.E;i++){
+      var d=document.createElement('div');
+      d.className='mini';
+      d.innerHTML='<div class="m4"><i></i><i></i><i></i><i></i></div>'+
+                  '<div class="lbl">第'+(i+1)+'张空桌</div>';
+      convRow.appendChild(d);
+    }
+    convRow.style.display='flex';
+    convR.textContent = S.E+' × 4 = '+(S.E*4)+' 人';
+  }
+
+  var STEPS=[], CAPS=[];
+
+  function mkSteps(){
+    var E=S.E, L=S.L, e4=E*4, used=T-E;
+    return [
+    {t:'① 读懂题：先找出两个方案',
+     d:'<b>方案 A 双打</b>：每桌 4 人 —— 球桌够用，还空出 <em>'+E+' 张</em>。<br>'+
+       '<b>方案 B 单打</b>：每桌 2 人 —— 球桌全部坐满，还多出 <em>'+L+' 人</em>。<br>'+
+       '题里没说人数、也没说桌数，只说了「两次差多少」。'},
+    {t:'② 先把双打摆出来',
+     d:'每桌坐 4 人 —— 所有人都坐下之后，还有 <em>'+E+' 张桌</em>没人用。<br>用掉的桌 = 人数 ÷ 4，总桌数 = 用掉的桌 + '+E+'。'},
+    {t:'③ 再换成单打',
+     d:'每桌只坐 2 人，所有桌都用上：<code>'+T+' × 2</code> 个座位，还有 <em>'+L+' 人</em>没地方坐。<br>两种打法人数没变，变的只是「每桌坐几个」。'},
+    {t:'④ 单位要统一（易错点）',
+     d:'双打剩下的是 <b>「桌」</b>，单打剩下的是 <b>「人」</b>，不能直接加。<br>空出的每张桌，按双打算本可坐 4 人，所以先换算：<code>'+E+' × 4 = '+e4+' 人</code>。'},
+    {t:'⑤ 把两次的差额合起来',
+     d:'空桌换算的 '+e4+' 人，加上单打站着的 '+L+' 人，一共 <code>'+e4+' + '+L+' = '+D+' 人</code>。<br>这就是「每桌少坐 2 人」后多出来的总人数。'},
+    {t:'⑥ 除以每桌的差，得出桌数',
+     d:'每桌从 4 人变 2 人，每桌少 2 人。<br>总差额 ÷ 每桌差：<code>'+D+' ÷ 2 = '+T+' 张桌</code>。<br>这就是求「份数」——先求差，再除以每份差。'},
+    {t:'⑦ 求人数，并且验算',
+     d:'用单打代回最方便：<code>2 × '+T+' + '+L+' = '+P+' 人</code>。<br>验算：'+P+' ÷ 4 = '+used+' 张，'+T+' − '+used+' = '+E+' 张空桌 ✓'},
+    {t:'⑧ 记住这句话',
+     d:'<b>一盈一亏相加减，同盈同亏大减小；再除以每份的差。</b><br>注意：两次剩下的单位不同，先换算成同一个单位。'}
+    ];
+  }
+
+  function mkCaps(){
+    var E=S.E, L=S.L, e4=E*4;
+    return [
+      '两种打法人数不变，只是「每桌坐几个」不同 —— 先把两次的差别找出来。',
+      '双打：每桌 4 人，球桌够用，空出 '+E+' 张。',
+      '单打：每桌 2 人，桌全部坐满，还多出 '+L+' 人。',
+      '空桌换成人：'+E+' × 4 = '+e4+' 人。',
+      '两次差额相加：'+e4+' + '+L+' = '+D+' 人。',
+      '每桌差 4 − 2 = 2 人，'+D+' ÷ 2 = '+T+' 张桌。',
+      '人数：2 × '+T+' + '+L+' = '+P+' 人。',
+      '一盈一亏相加减，同盈同亏大减小。'
+    ];
+  }
+
+  function fillSteps(){
+    STEPS = mkSteps(); CAPS = mkCaps();
+    stepsEl.innerHTML='';
+    for(var i=0;i<STEPS.length;i++){
+      var li=document.createElement('li');
+      li.dataset.i=i;
+      li.innerHTML='<div class="st">'+STEPS[i].t+'</div><div class="sd">'+STEPS[i].d+'</div>';
+      li.addEventListener('click',function(){ setStep(+this.dataset.i); });
+      stepsEl.appendChild(li);
+    }
+    dotbar.innerHTML='';
+    for(var j=0;j<STEPS.length;j++){
+      var d=document.createElement('i'); dotbar.appendChild(d);
+    }
+  }
+
+  function setStep(n){
+    cur = Math.max(0, Math.min(STEPS.length-1, n));
+    var units=[].slice.call(board.children), used=T-S.E;
+    units.forEach(function(u){ u.classList.remove('on','single','empty','hl','ghost'); });
+    pool.classList.remove('show'); pairs.classList.remove('grouped'); poolR.classList.remove('show');
+    conv.classList.remove('show'); convR.classList.remove('show');
+    wait.classList.add('hide'); res.classList.remove('show');
+
+    if(cur===0){
+      board.classList.add('hide'); mystery.classList.add('show');
+      meta.textContent = '？';
+      caption.innerHTML = CAPS[0]; sync();
+      return;
+    }
+    board.classList.remove('hide'); mystery.classList.remove('show');
+    meta.textContent = T + ' 张';
+
+    if(cur===1){
+      units.forEach(function(u,i){
+        if(i<used){ u.classList.add('on'); }
+        else { u.classList.add('empty'); }
+      });
+    } else if(cur===3){
+      units.forEach(function(u,i){
+        if(i<used){ u.classList.add('on'); }
+        else { u.classList.add('empty','hl'); }
+      });
+      conv.classList.add('show');
+      convR.classList.add('show');
+    } else if(cur===2 || cur===4){
+      units.forEach(function(u){ u.classList.add('on','single'); });
+      wait.classList.remove('hide');
+      if(cur===4){
+        conv.classList.add('show');
+        convR.classList.add('show');
+        pool.classList.add('show');
+      }
+    } else if(cur===5){
+      units.forEach(function(u){ u.classList.add('on','single'); });
+      wait.classList.remove('hide');
+      conv.classList.add('show'); convR.classList.add('show');
+      pool.classList.add('show');
+      pairs.classList.add('grouped');
+      poolR.classList.add('show');
+    } else if(cur>=6){
+      units.forEach(function(u){ u.classList.add('on','single'); });
+      res.classList.add('show');
+      document.getElementById('rT').textContent=T;
+      document.getElementById('rP').textContent=P;
+    }
+
+    caption.innerHTML = CAPS[cur] || '';
+    sync();
+  }
+
+  function sync(){
+    [].slice.call(stepsEl.children).forEach(function(li,i){ li.classList.toggle('act', i===cur); });
+    [].slice.call(dotbar.children).forEach(function(d,i){ d.classList.toggle('act', i===cur); });
+    document.getElementById('prev').disabled = cur===0;
+    document.getElementById('next').disabled = cur===STEPS.length-1;
+  }
+
+  function rebuild(){
+    compute();
+    var bad=valid();
+    document.getElementById('msg').textContent = bad;
+    if(bad) return false;
+    meta.textContent = T + ' 张';
+    buildBoard(); buildPool(); buildConv();
+    buildDots(waitDots, S.L);
+    fillSteps();
+    setStep(0);
+    return true;
+  }
+
+  document.getElementById('prev').addEventListener('click',function(){ setStep(cur-1); });
+  document.getElementById('next').addEventListener('click',function(){ setStep(cur+1); });
+  window.addEventListener('resize',function(){
+    clearTimeout(window.__rt);
+    window.__rt=setTimeout(function(){ buildBoard(); setStep(cur); },180);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'){ setStep(cur+1); }
+    if(e.key==='ArrowLeft'){ setStep(cur-1); }
+  });
+
+  document.getElementById('btnApply').addEventListener('click',function(){
+    var e=parseInt(document.getElementById('inE').value,10),
+        l=parseInt(document.getElementById('inL').value,10);
+    if(isNaN(e)||isNaN(l)){ document.getElementById('msg').textContent='请填两个整数'; return; }
+    S.E=e; S.L=l;
+    if(rebuild()){ document.getElementById('msg').textContent='已重算：'+T+' 张桌，'+P+' 人'; }
+  });
+
+  rebuild();
+})();
+</script>
+</body>
+</html>
